@@ -1,0 +1,24 @@
+# Environment secrets
+.env
+backend/.env
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Runtime debug artifacts
+backend/debug/
+
+# PlatformIO build directories
+.pio/
+firmware/.pio/
+
+# Unrelated lab files in workspace folder
+4O12_*.pdf
+Combined_IOT_Lab_File.*
+Exp3_to_9_IOT_Formatted.docx
+Linux_User_Management_Solution.docx

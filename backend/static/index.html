@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Voice & Vision AI Console (English | Hindi | Punjabi + Context Memory)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-green: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.08rem;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .lang-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .mode-tab,
+    .lang-tab {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.86rem;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .mode-tab.active,
+    .lang-tab.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--text);
+    }
+
+    .camera-box {
+      position: relative;
+      background: #020617;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .camera-box video,
+    .camera-box img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .camera-placeholder {
+      color: var(--muted);
+      text-align: center;
+      padding: 20px;
+      font-size: 0.9rem;
+    }
+
+    .cam-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button,
+    .file-label {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #334155;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover,
+    .file-label:hover {
+      filter: brightness(1.12);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .btn-record {
+      background: #16a34a;
+      border-color: #4ade80;
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+    }
+
+    .btn-record.recording {
+      background: var(--danger);
+      border-color: #f87171;
+      animation: pulse 1.2s infinite;
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.72;
+      }
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .pipeline-step {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .pipeline-step .step-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .pipeline-step .step-body {
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .memory-list {
+      max-height: 165px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .memory-item {
+      background: #1e293b;
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+
+    .memory-item .u {
+      color: #e2e8f0;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .memory-item .a {
+      color: #38bdf8;
+    }
+
+    audio {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      display: inline-block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>ESP32 Multilingual Voice & Vision Console</h1>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="badge" id="esp32ConnBadge"
+          style="color:#f87171; border-color:rgba(248,113,113,0.45); background:rgba(248,113,113,0.14); display:inline-flex; align-items:center; gap:6px;">
+          <span class="dot" id="esp32HeaderDot" style="background:#ef4444;"></span>
+          <span id="esp32HeaderText">ESP32 Hardware: Waiting for ping...</span>
+        </span>
+        <span class="badge">Gnani STT: prisma-v3.0</span>
+        <span class="badge">Gnani TTS: timbre-v2.5 (Nalini)</span>
+        <span class="badge" id="memoryBadge"
+          style="color:#c084fc; border-color:rgba(192,132,252,0.4); background:rgba(192,132,252,0.14);">Memory: 0/5
+          Turns</span>
+        <span class="badge"
+          style="color:#4ade80; border-color:rgba(74,222,128,0.35); background:rgba(74,222,128,0.12);">EN | HI |
+          PA</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: ESP32 Hardware Input Simulator -->
+      <div class="card">
+        <h2>
+          <span>1. ESP32 Hardware Input (Mic + Camera)</span>
+          <span class="status-bar" id="esp32CardStatus"><span class="dot" id="esp32CardDot"></span> <span id="esp32CardText">Ready</span></span>
+        </h2>
+
+        <!-- Language Selector (Auto / English / Hindi / Punjabi) -->
+        <div>
+          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;">
+            Gnani STT & TTS Language (Auto-detects English, Hindi & Punjabi):
+          </div>
+          <div class="lang-tabs">
+            <div class="lang-tab active" id="langAuto" onclick="setLanguage('indic-auto')">Auto (EN/HI/PA)</div>
+            <div class="lang-tab" id="langEn" onclick="setLanguage('en-IN')">English (en-IN)</div>
+            <div class="lang-tab" id="langHi" onclick="setLanguage('hi-IN')">हिन्दी (hi-IN)</div>
+            <div class="lang-tab" id="langPa" onclick="setLanguage('pa-IN')">ਪੰਜਾਬੀ (pa-IN)</div>
+          </div>
+        </div>
+
+        <!-- Query Mode Selector -->
+        <div>
+          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;">Select Query Trigger Mode:</div>
+          <div class="mode-tabs">
+            <div class="mode-tab active" id="tabVoice" onclick="setMode('voice')">
+              Voice-Only Query (Mic Only)
+            </div>
+            <div class="mode-tab" id="tabVision" onclick="setMode('vision')">
+              Image + Voice + OCR (Cam + Mic)
+            </div>
+          </div>
+        </div>
+
+        <!-- Camera / Image Frame Box -->
+        <div id="visionPanel" style="display:none; flex-direction:column; gap:10px;">
+          <div class="camera-box">
+            <video id="webcamVideo" autoplay playsinline muted></video>
+            <img id="previewImg" alt="Captured Frame" />
+            <div class="camera-placeholder" id="camPlaceholder">
+              No image selected. Start Webcam, Generate Sample OCR Label, or Upload an Image.
+            </div>
+          </div>
+          <div class="cam-controls">
+            <button type="button" onclick="toggleWebcam()" id="btnWebcam">Start Webcam</button>
+            <button type="button" onclick="captureWebcamFrame()" id="btnSnap" disabled>Snap Frame</button>
+            <button type="button" onclick="generateSampleOCRCard()">Generate Sample OCR Medicine Label</button>
+            <label class="file-label">
+              Upload Image
+              <input type="file" id="imageInput" accept="image/*" style="display:none"
+                onchange="handleImageUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Microphone Recorder -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:0.82rem; color:var(--muted);">
+            Microphone Input (Speak in English, Hindi, or Punjabi — 16kHz 16-bit WAV):
+          </div>
+          <button type="button" class="btn-record" id="btnRecord" onclick="toggleMicRecording()">
+            Click to Start Recording Voice Query
+          </button>
+        </div>
+
+        <!-- Quick Text Input Alternative -->
+        <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;">
+            Or type a question / follow-up in English, हिन्दी, or ਪੰਜਾਬੀ:
+          </div>
+          <div class="input-row">
+            <input type="text" id="textQueryInput"
+              placeholder="Ask a question or follow-up (e.g., What was the expiry date?)..."
+              onkeydown="if(event.key==='Enter') sendTextQuery()" />
+            <button type="button" class="btn-primary" onclick="sendTextQuery()">Ask AI</button>
+          </div>
+        </div>
+
+        <!-- Sliding Context Window Memory Panel -->
+        <div class="pipeline-step">
+          <div class="step-hdr">
+            <span>Context Window Memory (Last 5 Turns in RAM — &lt;0.1ms lookup)</span>
+            <button type="button" class="btn-sm" onclick="clearMemory()">Clear Memory</button>
+          </div>
+          <div class="memory-list" id="memoryList">
+            <div style="color:var(--muted);">No conversation turns stored yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Backend Pipeline Inspector & Speaker Output -->
+      <div class="card">
+        <h2>
+          <span>2. AI Pipeline Output (Gnani STT → OCR → LLM → Gnani TTS)</span>
+          <span id="latencyBadge" class="badge">Idle</span>
+        </h2>
+
+        <!-- Last photo / query from the physical ESP32 -->
+        <div class="pipeline-step" id="esp32PhotoPanel">
+          <div class="step-hdr">
+            <span>ESP32 Camera — Live Preview &amp; Photo</span>
+            <span id="esp32PhotoTime">No photo yet</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div id="esp32PhotoPlaceholder"
+              style="color:var(--muted); padding:18px; text-align:center; border:1px dashed var(--border); border-radius:10px;">
+              Press the camera button (GPIO 2) on the ESP32 — a 5 s live preview appears here, then the photo.
+            </div>
+            <!-- Live preview during the 5 s countdown -->
+            <div id="esp32LiveBox" style="display:none; position:relative;">
+              <img id="esp32Live" alt="ESP32 live preview"
+                style="width:100%; max-height:360px; object-fit:contain; border-radius:10px; background:#000; border:2px solid #ef4444;" />
+              <span id="esp32LiveBadge"
+                style="position:absolute; top:10px; left:10px; background:#ef4444; color:#fff; font-weight:700; font-size:0.85rem; padding:4px 10px; border-radius:999px;">
+                ● LIVE
+              </span>
+            </div>
+            <!-- Captured photo -->
+            <a id="esp32PhotoLink" href="/api/esp32/last_photo" target="_blank" style="display:none; position:relative;">
+              <img id="esp32Photo" alt="Last ESP32 photo"
+                style="width:100%; max-height:360px; object-fit:contain; border-radius:10px; background:#000; border:2px solid #22c55e;" />
+              <span
+                style="position:absolute; top:10px; left:10px; background:#22c55e; color:#04130a; font-weight:700; font-size:0.85rem; padding:4px 10px; border-radius:999px;">
+                📸 CAPTURED
+              </span>
+            </a>
+            <div id="esp32QueryInfo" style="display:none; font-size:0.9rem; line-height:1.5;">
+              <div><span style="color:var(--muted);">You asked:</span> <span id="esp32Asked"></span></div>
+              <div><span style="color:var(--muted);">EVA said:</span>
+                <span id="esp32Answer" style="color:#38bdf8;"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pipeline-step">
+          <div class="step-hdr">
+            <span>Step 1: Gnani Speech-to-Text (Prisma v3.0)</span>
+            <span id="sttEngineTag">Engine: -</span>
+          </div>
+          <div class="step-body" id="sttOutput">Waiting for voice query...</div>
+        </div>
+
+        <div class="pipeline-step">
+          <div class="step-hdr">
+            <span>Step 2: Intent Router & Local OCR Extraction</span>
+            <span id="ocrEngineTag">Mode: -</span>
+          </div>
+          <div class="step-body" id="ocrOutput">No image / OCR text extracted yet.</div>
+        </div>
+
+        <div class="pipeline-step">
+          <div class="step-hdr">
+            <span>Step 3: OpenRouter LLM Response (Context-Aware)</span>
+            <span id="llmModelTag">google/gemma-4-31b-it:free</span>
+          </div>
+          <div class="step-body" id="llmOutput" style="color:#38bdf8; font-weight:500;">Waiting for response...</div>
+        </div>
+
+        <div class="pipeline-step">
+          <div class="step-hdr">
+            <span>Step 4: Gnani Timbre TTS Speaker Output (16kHz PCM)</span>
+            <span id="ttsEngineTag">Voice: Nalini</span>
+          </div>
+          <audio id="speakerAudio" controls></audio>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="hiddenCanvas" style="display:none;"></canvas>
+
+  <script>
+    let currentMode = 'voice';
+    let currentLanguage = 'indic-auto';
+    let capturedImageBlob = null;
+    let webcamStream = null;
+    let isRecording = false;
+    let audioContext = null;
+    let mediaStream = null;
+    let scriptProcessor = null;
+    let recordedChunks = [];
+
+    function setLanguage(lang) {
+      currentLanguage = lang;
+      document.getElementById('langAuto').classList.toggle('active', lang === 'indic-auto');
+      document.getElementById('langEn').classList.toggle('active', lang === 'en-IN');
+      document.getElementById('langHi').classList.toggle('active', lang === 'hi-IN');
+      document.getElementById('langPa').classList.toggle('active', lang === 'pa-IN');
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('tabVoice').classList.toggle('active', mode === 'voice');
+      document.getElementById('tabVision').classList.toggle('active', mode === 'vision');
+      document.getElementById('visionPanel').style.display = (mode === 'vision') ? 'flex' : 'none';
+    }
+
+    async function refreshMemoryView() {
+      try {
+        const res = await fetch('/api/memory?session_id=default');
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('memoryBadge').textContent = `Memory: ${data.turn_count}/${data.max_turns} Turns`;
+        const list = document.getElementById('memoryList');
+        if (!data.turns || data.turns.length === 0) {
+          list.innerHTML = '<div style="color:var(--muted);">No conversation turns stored yet.</div>';
+          return;
+        }
+        list.innerHTML = data.turns.map((t, i) => `
+          <div class="memory-item">
+            <div class="u">Turn ${i + 1} (${t.language}): ${escapeHtml(t.user)}</div>
+            <div class="a">AI: ${escapeHtml(t.assistant)}</div>
+          </div>
+        `).join('');
+        list.scrollTop = list.scrollHeight;
+      } catch (e) { }
+    }
+
+    async function clearMemory() {
+      const fd = new FormData();
+      fd.append('session_id', 'default');
+      await fetch('/api/memory/clear', { method: 'POST', body: fd });
+      await refreshMemoryView();
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function toggleWebcam() {
+      const video = document.getElementById('webcamVideo');
+      const btnWebcam = document.getElementById('btnWebcam');
+      const btnSnap = document.getElementById('btnSnap');
+      const placeholder = document.getElementById('camPlaceholder');
+      const previewImg = document.getElementById('previewImg');
+
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(t => t.stop());
+        webcamStream = null;
+        video.style.display = 'none';
+        btnWebcam.textContent = 'Start Webcam';
+        btnSnap.disabled = true;
+        if (!capturedImageBlob) placeholder.style.display = 'block';
+        return;
+      }
+
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+        video.srcObject = webcamStream;
+        video.style.display = 'block';
+        previewImg.style.display = 'none';
+        placeholder.style.display = 'none';
+        btnWebcam.textContent = 'Stop Webcam';
+        btnSnap.disabled = false;
+      } catch (err) {
+        alert('Could not access webcam: ' + err.message);
+      }
+    }
+
+    function captureWebcamFrame() {
+      const video = document.getElementById('webcamVideo');
+      if (!webcamStream) return;
+      const canvas = document.getElementById('hiddenCanvas');
+      canvas.width = video.videoWidth || 800;
+      canvas.height = video.videoHeight || 600;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        capturedImageBlob = blob;
+        showImagePreview(blob);
+      }, 'image/jpeg', 0.92);
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      capturedImageBlob = file;
+      showImagePreview(file);
+    }
+
+    function generateSampleOCRCard() {
+      const canvas = document.getElementById('hiddenCanvas');
+      canvas.width = 800;
+      canvas.height = 460;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 800, 460);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(24, 24, 752, 412);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 36px Arial';
+      ctx.fillText('PARACETAMOL 500 MG TABLETS', 55, 115);
+      ctx.font = 'bold 28px Arial';
+      ctx.fillText('DOSAGE: TAKE 1 TABLET EVERY 6 HOURS', 55, 200);
+      ctx.fillText('MAX 4 TABLETS IN 24 HOURS', 55, 265);
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillText('EXPIRY DATE: NOVEMBER 2028', 55, 345);
+
+      canvas.toBlob(blob => {
+        capturedImageBlob = blob;
+        showImagePreview(blob);
+      }, 'image/jpeg', 0.95);
+    }
+
+    function showImagePreview(blob) {
+      const previewImg = document.getElementById('previewImg');
+      const video = document.getElementById('webcamVideo');
+      const placeholder = document.getElementById('camPlaceholder');
+      previewImg.src = URL.createObjectURL(blob);
+      previewImg.style.display = 'block';
+      video.style.display = 'none';
+      placeholder.style.display = 'none';
+    }
+
+    async function toggleMicRecording() {
+      const btn = document.getElementById('btnRecord');
+      if (!isRecording) {
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+          const source = audioContext.createMediaStreamSource(mediaStream);
+          scriptProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+          recordedChunks = [];
+
+          scriptProcessor.onaudioprocess = (e) => {
+            if (!isRecording) return;
+            const channelData = e.inputBuffer.getChannelData(0);
+            recordedChunks.push(new Float32Array(channelData));
+          };
+
+          source.connect(scriptProcessor);
+          scriptProcessor.connect(audioContext.destination);
+          isRecording = true;
+          btn.classList.add('recording');
+          btn.textContent = 'Recording... Click to Stop & Send to AI';
+        } catch (err) {
+          alert('Microphone access error: ' + err.message);
+        }
+      } else {
+        isRecording = false;
+        btn.classList.remove('recording');
+        btn.textContent = 'Click to Start Recording Voice Query';
+
+        if (scriptProcessor) scriptProcessor.disconnect();
+        if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+        const sampleRate = audioContext ? audioContext.sampleRate : 16000;
+        if (audioContext) await audioContext.close();
+
+        const wavBlob = encodeWAV(recordedChunks, sampleRate);
+        await submitQuery({ audioBlob: wavBlob, textQuery: null });
+      }
+    }
+
+    function encodeWAV(buffers, sampleRate) {
+      let totalLength = 0;
+      for (const b of buffers) totalLength += b.length;
+      const buffer = new ArrayBuffer(44 + totalLength * 2);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + totalLength * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, totalLength * 2, true);
+
+      let offset = 44;
+      for (const b of buffers) {
+        for (let i = 0; i < b.length; i++, offset += 2) {
+          const s = Math.max(-1, Math.min(1, b[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        }
+      }
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    async function sendTextQuery() {
+      const inp = document.getElementById('textQueryInput');
+      const text = inp.value.trim();
+      if (!text && currentMode === 'voice') {
+        alert('Please enter a question or record your voice.');
+        return;
+      }
+      inp.value = '';
+      await submitQuery({ audioBlob: null, textQuery: text });
+    }
+
+    async function submitQuery({ audioBlob, textQuery }) {
+      const latencyBadge = document.getElementById('latencyBadge');
+      latencyBadge.textContent = 'Processing...';
+      document.getElementById('sttOutput').textContent = 'Running Gnani Prisma v3.0 STT...';
+      document.getElementById('ocrOutput').textContent = (currentMode === 'vision') ? 'Running OpenCV + Local OCR in parallel...' : 'Skipped (Using Cached OCR Memory if available)';
+      document.getElementById('llmOutput').textContent = 'Thinking (with Context Window)...';
+
+      if (currentMode === 'vision' && !capturedImageBlob && webcamStream) {
+        captureWebcamFrame();
+        await new Promise(r => setTimeout(r, 120));
+      }
+
+      const formData = new FormData();
+      formData.append('mode', currentMode);
+      formData.append('language', currentLanguage);
+      formData.append('session_id', 'default');
+      formData.append('response_format', 'wav');
+      if (audioBlob) formData.append('audio', audioBlob, 'query.wav');
+      if (textQuery) formData.append('text_query', textQuery);
+      if (currentMode === 'vision' && capturedImageBlob) {
+        formData.append('image', capturedImageBlob, 'frame.jpg');
+      }
+
+      const t0 = performance.now();
+      try {
+        const resp = await fetch('/api/query', { method: 'POST', body: formData });
+        if (!resp.ok) {
+          const errText = await resp.text();
+          throw new Error(errText);
+        }
+
+        const sttTranscript = decodeURIComponent(resp.headers.get('X-STT-Transcript') || '');
+        const sttEngine = resp.headers.get('X-STT-Engine') || '-';
+        const detectedLang = resp.headers.get('X-Detected-Language') || 'en-IN';
+        const qMode = resp.headers.get('X-Query-Mode') || currentMode;
+        const ocrEngine = resp.headers.get('X-OCR-Engine') || '-';
+        const ocrText = decodeURIComponent(resp.headers.get('X-OCR-Text') || '');
+        const llmModel = resp.headers.get('X-LLM-Model') || 'google/gemma-4-31b-it:free';
+        const llmReply = decodeURIComponent(resp.headers.get('X-LLM-Reply') || '');
+        const ttsEngine = resp.headers.get('X-TTS-Engine') || 'gnani';
+
+        document.getElementById('sttEngineTag').textContent = `${ sttEngine } | Lang: ${ detectedLang } `;
+        document.getElementById('sttOutput').textContent = sttTranscript || '(Empty transcript)';
+
+        document.getElementById('ocrEngineTag').textContent = `Mode: ${ qMode } | OCR: ${ ocrEngine } `;
+        document.getElementById('ocrOutput').textContent = ocrText || (qMode === 'voice_only' ? 'Voice-Only mode (cached OCR memory still active).' : 'No printed text detected in frame.');
+
+        document.getElementById('llmModelTag').textContent = llmModel;
+        document.getElementById('llmOutput').textContent = llmReply || '(See audio output)';
+        document.getElementById('ttsEngineTag').textContent = ttsEngine;
+
+        const wavBlob = await resp.blob();
+        const audioUrl = URL.createObjectURL(wavBlob);
+        const player = document.getElementById('speakerAudio');
+        player.src = audioUrl;
+        player.play().catch(() => {});
+
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        latencyBadge.textContent = `Done in ${ sec } s`;
+        await refreshMemoryView();
+      } catch (err) {
+        latencyBadge.textContent = 'Error';
+        document.getElementById('llmOutput').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function pollEsp32Status() {
+      try {
+        const res = await fetch('/api/esp32/status');
+        if (!res.ok) return;
+        const data = await res.json();
+        const badge = document.getElementById('esp32ConnBadge');
+        const hDot = document.getElementById('esp32HeaderDot');
+        const hText = document.getElementById('esp32HeaderText');
+        const cDot = document.getElementById('esp32CardDot');
+        const cText = document.getElementById('esp32CardText');
+
+        if (data.connected) {
+          badge.style.color = '#4ade80';
+          badge.style.borderColor = 'rgba(74,222,128,0.45)';
+          badge.style.background = 'rgba(74,222,128,0.14)';
+          hDot.style.background = '#22c55e';
+          const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
+          hText.textContent = `🟢 ESP32 ONLINE: ${data.ip}${rssiStr} · ${data.state}`;
+          if (cDot) cDot.style.background = '#22c55e';
+          if (cText) cText.textContent = `ESP32 Online (${data.ip})`;
+        } else {
+          badge.style.color = '#f87171';
+          badge.style.borderColor = 'rgba(248,113,113,0.45)';
+          badge.style.background = 'rgba(248,113,113,0.12)';
+          hDot.style.background = '#ef4444';
+          hText.textContent = data.seconds_ago == null
+            ? '🔴 ESP32 OFFLINE (never connected)'
+            : `🔴 ESP32 OFFLINE (last seen ${Math.round(data.seconds_ago)}s ago)`;
+          if (cDot) cDot.style.background = '#22c55e';
+          if (cText) cText.textContent = 'Web Simulator Ready';
+        }
+      } catch (e) {}
+    }
+
+    // Show the latest ESP32 photo + question/answer as soon as they arrive
+    let lastEsp32QueryId = 0;
+    let lastEsp32PhotoId = 0;
+    async function pollEsp32LastQuery() {
+      try {
+        const res = await fetch('/api/esp32/last_query', { cache: 'no-store' });
+        if (!res.ok) return;
+        const q = await res.json();
+        if (!q.id || q.id === lastEsp32QueryId) return;
+        const firstLoad = lastEsp32QueryId === 0;
+        lastEsp32QueryId = q.id;
+
+        // Question & answer
+        document.getElementById('esp32QueryInfo').style.display = 'block';
+        document.getElementById('esp32Asked').textContent = q.transcript || '(nothing heard)';
+        document.getElementById('esp32Answer').textContent = q.reply || '-';
+
+        // Also fill the pipeline panels with this ESP32 query (not on page load)
+        if (!firstLoad) {
+          document.getElementById('sttOutput').textContent = q.transcript || '(nothing heard)';
+          document.getElementById('sttEngineTag').textContent = 'ESP32 · Lang: ' + (q.language || '-');
+          document.getElementById('ocrOutput').textContent = q.ocr_text || 'No OCR text.';
+          document.getElementById('ocrEngineTag').textContent = 'Mode: ' + (q.mode || '-').toUpperCase();
+          document.getElementById('llmOutput').textContent = q.reply || '-';
+          document.getElementById('latencyBadge').textContent = 'ESP32 query';
+          refreshMemoryView();
+        }
+      } catch (e) {}
+    }
+
+    // Live camera preview (5 s countdown) + captured photo.
+    // Polls fast (every 250 ms) so the preview looks like a live feed.
+    let lastPreviewId = 0;
+    let liveImgBusy = false;
+    let previewWasActive = false;
+    function showCapturedPhoto(c) {
+      lastEsp32PhotoId = c.photo_id;
+      document.getElementById('esp32Photo').src = '/api/esp32/last_photo?id=' + c.photo_id;
+      document.getElementById('esp32PhotoLink').style.display = 'block';
+      document.getElementById('esp32LiveBox').style.display = 'none';
+      document.getElementById('esp32PhotoPlaceholder').style.display = 'none';
+      const t = new Date(c.photo_time * 1000);
+      document.getElementById('esp32PhotoTime').textContent =
+        'Taken ' + t.toLocaleTimeString() + ' · ' + Math.round(c.photo_size / 1024) + ' KB';
+    }
+    async function pollEsp32Camera() {
+      try {
+        const res = await fetch('/api/esp32/camera', { cache: 'no-store' });
+        if (!res.ok) return;
+        const c = await res.json();
+
+        if (c.preview_active) {
+          // LIVE: show newest preview frame (skip if the last one is still loading)
+          previewWasActive = true;
+          document.getElementById('esp32LiveBox').style.display = 'block';
+          document.getElementById('esp32PhotoLink').style.display = 'none';
+          document.getElementById('esp32PhotoPlaceholder').style.display = 'none';
+          document.getElementById('esp32LiveBadge').textContent =
+            '● LIVE · Photo in ' + Math.max(1, c.seconds_left) + 's';
+          document.getElementById('esp32PhotoTime').textContent = 'Adjust the frame...';
+          if (c.preview_id !== lastPreviewId && !liveImgBusy) {
+            lastPreviewId = c.preview_id;
+            liveImgBusy = true;
+            const live = document.getElementById('esp32Live');
+            live.onload = live.onerror = () => { liveImgBusy = false; };
+            live.src = '/api/esp32/preview_frame?id=' + c.preview_id;
+          }
+        } else if (c.photo_id && c.photo_id !== lastEsp32PhotoId) {
+          showCapturedPhoto(c); // new photo captured -> show it
+        } else if (previewWasActive && !c.photo_id) {
+          document.getElementById('esp32LiveBox').style.display = 'none';
+        }
+        if (!c.preview_active) previewWasActive = false;
+      } catch (e) {}
+    }
+
+    refreshMemoryView();
+    pollEsp32Status();
+    pollEsp32LastQuery();
+    pollEsp32Camera();
+    setInterval(pollEsp32Camera, 250);
+    setInterval(pollEsp32Status, 2500);
+    setInterval(pollEsp32LastQuery, 2500);
+    setInterval(refreshMemoryView, 4000);
+  </script>
+</body>
+
+</html>
